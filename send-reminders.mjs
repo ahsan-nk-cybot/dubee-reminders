@@ -23,8 +23,10 @@
 //   FIREBASE_SERVICE_ACCOUNT  the service-account JSON, as one string
 //                             (a GitHub Actions secret — never commit it)
 //   DRY_RUN=1                 log what would be sent; send/write nothing
-//   FORCE=1                   ignore the time window (manual test runs);
-//                             still respects dedupe markers
+//   FORCE=1                   ignore the time window AND dedupe markers
+//                             (manual test runs must be repeatable; the
+//                             open app may already have marked today as
+//                             fired without a buzz ever reaching a phone)
 //
 // Timezone: America/Chicago for everyone, for now. A student in
 // another timezone would get reminders at Chicago times. Fixing that
@@ -102,7 +104,7 @@ export function firedKey(dateISO, kind) {
 //   homework   homework array from state/app
 //   fired      merged dedupe markers { "YYYY-MM-DD|evening": true }
 //   now        { dateISO, minutes } in Chicago time (see chicagoNow)
-//   force      ignore the time window (manual test), keep dedupe
+//   force      ignore the time window and dedupe (manual test)
 //
 // Returns [{ kind: "evening"|"morning", key, items: [...] }, ...]
 export function dueReminders({ settings, homework, fired, now, force = false }) {
@@ -120,7 +122,7 @@ export function dueReminders({ settings, homework, fired, now, force = false }) 
     if (start === null) continue;
     if (!force && (now.minutes < start || now.minutes >= start + WINDOW_MINUTES)) continue;
     const key = firedKey(now.dateISO, plan.kind);
-    if (sent[key]) continue;
+    if (sent[key] && !force) continue;
     const items = itemsDueOn(homework, addDaysISO(now.dateISO, plan.offsetDays));
     if (!items.length) continue;
     due.push({ kind: plan.kind, key, items });
